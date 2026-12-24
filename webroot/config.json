@@ -1,0 +1,6 @@
+{
+  "permissions": [
+    "kernelsu.permission.SHELL",
+    "kernelsu.permission.PACKAGES"
+  ]
+}
