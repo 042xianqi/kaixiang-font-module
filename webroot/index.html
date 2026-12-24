@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>字体管理</title>
+<style>
+  :root{
+    --bg:#F4F5F3; --surface:#FFFFFF; --text:#1C1E1B; --sub:#6B7068;
+    --line:#E6E8E3; --accent:#2F8F6B; --fail:#D9534A; --unknown:#9AA096;
+    --shadow:0 1px 3px rgba(0,0,0,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#121412; --surface:#1C1F1C; --text:#ECEEE9; --sub:#A6ABA2;
+      --line:#2A2E2A; --accent:#4FBF93; --fail:#E8716A; --unknown:#7C8278;
+      --shadow:none;
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;
+    padding:16px 16px calc(20px + env(safe-area-inset-bottom));min-height:100vh}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .top h1{font-size:20px;font-weight:600}
+  .top .author{font-size:11px;color:var(--sub);margin-top:2px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--unknown)}
+  .dot.ok{background:var(--accent)} .dot.fail{background:var(--fail)} .dot.unknown{background:var(--unknown)}
+  .dot.pulse{animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.35}}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+  .word{font-size:20px;font-weight:600;margin-bottom:4px}
+  .word.ok{color:var(--accent)} .word.fail{color:var(--fail)} .word.unknown{color:var(--unknown)}
+  .msg{font-size:13px;color:var(--sub);line-height:1.45}
+
+  .sample{text-align:center}
+  .sample-text{font-family:"TPTQ圆体","MiSans",sans-serif;font-variation-settings:"wght" 330;
+    font-size:34px;line-height:1.3;margin:8px 0}
+  .sample-range{display:flex;justify-content:center;gap:18px;font-family:"TPTQ圆体","MiSans",sans-serif;font-size:14px}
+  .sample-note{font-size:11px;color:var(--sub);margin-top:10px}
+
+  h2{font-size:13px;font-weight:600;margin-bottom:8px}
+  .hint{font-size:12px;color:var(--sub);line-height:1.55;margin-bottom:12px}
+  .steps{font-size:12px;color:var(--sub);line-height:1.7;margin-bottom:12px}
+  .steps b{color:var(--text)}
+
+  .btn{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);
+    font-size:14px;font-weight:500;padding:0 14px;cursor:pointer;transition:transform .1s;font-family:inherit}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.5}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.danger{border-color:var(--fail);color:var(--fail)}
+  .btn-row{display:flex;gap:8px;margin-top:8px}
+  .btn-row .btn{flex:1}
+
+  .list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .font-item{border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}
+  .font-item.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent)}
+  .font-name{font-size:14px;font-weight:600;margin-bottom:3px}
+  .font-info{font-size:11px;color:var(--sub);line-height:1.45}
+  .font-preview{font-size:19px;margin:8px 0 4px;line-height:1.35;word-break:break-all}
+
+  .err{display:none;font-size:12px;color:var(--fail);line-height:1.45;
+    padding:10px 14px;border:1px solid color-mix(in srgb,var(--fail) 30%,transparent);
+    border-radius:10px;margin-bottom:14px}
+  .err.show{display:block}
+
+  .checks .row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+  .checks .row:first-child{border-top:none}
+  .checks .ic{width:16px;height:16px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:600}
+  .ic.pass{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+  .ic.fail{background:color-mix(in srgb,var(--fail) 16%,transparent);color:var(--fail)}
+  .ic.unknown{background:color-mix(in srgb,var(--unknown) 16%,transparent);color:var(--unknown)}
+  .checks .name{flex:1;font-size:13px}
+  .checks .hint{font-size:11px;color:var(--sub);text-align:right;max-width:50%;margin:0}
+
+  details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--sub);padding:4px 0}
+  .foot{font-size:11px;color:var(--sub);line-height:1.5;text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div><h1>字体管理</h1><div class="author">作者 KAIYANG · 来源 酷安 · <span id="ver">v0.0.1</span></div></div>
+    <div class="dot" id="dot"></div>
+  </header>
+
+  <section class="card">
+    <div class="word" id="statusWord">正在读取…</div>
+    <div class="msg" id="statusMsg"></div>
+  </section>
+
+  <div class="err" id="err"></div>
+
+  <section class="card">
+    <h2>当前字体预览</h2>
+    <div class="sample-text" id="sampleText">天地玄黄 ABC 123</div>
+    <div class="sample-range" id="sampleRange">
+      <span style="font-variation-settings:'wght' 150">150 细</span>
+      <span style="font-variation-settings:'wght' 330">330 常规</span>
+      <span style="font-variation-settings:'wght' 700">700 粗</span>
+    </div>
+    <div class="sample-note">TPTQ圆体 · 中文 10.25 + 英数 小米150 · 字重 150–700</div>
+  </section>
+
+  <section class="card">
+    <h2>导入新字体</h2>
+    <div class="steps">
+      <b>1.</b> 点【打开文件管理器】<br>
+      <b>2.</b> 把 .ttf 字体文件或 .mtz 主题字体包复制到 <b>Download/KAIYANG字体</b><br>
+      <b>3.</b> 返回这里点【扫描新字体】<br>
+      <b>4.</b> 选中字体后点【应用字体】，再重启手机
+    </div>
+    <div class="hint">找不到文件夹可以手动新建一个叫 KAIYANG字体 的文件夹。字体较大时无法预览，但仍可应用。</div>
+    <button class="btn" id="btnOpen">打开文件管理器</button>
+    <div class="btn-row">
+      <button class="btn primary" id="btnScan">扫描新字体</button>
+      <button class="btn primary" id="btnApply" disabled>应用字体</button>
+    </div>
+    <div class="list" id="fontList"></div>
+  </section>
+
+  <section class="card">
+    <h2>恢复字体</h2>
+    <div class="btn-row">
+      <button class="btn" id="btnTptq">恢复 TPTQ 圆体</button>
+      <button class="btn danger" id="btnDefault">恢复默认字体</button>
+    </div>
+    <div class="hint" style="margin:10px 0 0">恢复后需要重启手机生效。恢复默认字体会让本模块停止提供字体。</div>
+  </section>
+
+  <details class="card">
+    <summary>更多设置与检查</summary>
+    <div style="margin-top:12px">
+      <button class="btn primary" id="btnGms">系统基础字体屏蔽</button>
+      <div class="btn-row">
+        <button class="btn" id="btnRecheck">重新检查</button>
+        <button class="btn" id="btnFix">关闭系统字体保护</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn danger" id="btnReboot">重启手机</button>
+      </div>
+      <div class="checks" id="checks" style="margin-top:14px"></div>
+      <div class="foot">修改系统字体有概率导致文字显示异常，出现问题时可点「恢复默认字体」。</div>
+    </div>
+  </details>
+
+<script>
+const SCRIPT = "/data/adb/modules/kaixiang_font/webui_api.sh";
+const $ = id => document.getElementById(id);
+let busy = false, fonts = [], selected = -1, faceUrl = "";
+
+if (window.ksu && window.ksu.fullScreen) window.ksu.fullScreen(false);
+
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, m =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+
+function api(cmd, arg){
+  return new Promise((resolve, reject) => {
+    const cb = "__ksu_" + Math.random().toString(36).slice(2);
+    window[cb] = (errno, stdout, stderr) => {
+      delete window[cb];
+      if (errno !== 0) return reject(new Error(stderr || ("errno " + errno)));
+      const lines = String(stdout || "").trim().split("\n").filter(Boolean);
+      try { resolve(JSON.parse(lines[lines.length - 1])); }
+      catch (e) { reject(e); }
+    };
+    window.ksu.exec("sh " + SCRIPT + " " + cmd + (arg != null ? " " + arg : ""), "{}", cb);
+  });
+}
+
+function setButtons(on){ document.querySelectorAll(".btn").forEach(b => b.disabled = on); }
+function showErr(msg){ const el = $("err"); el.textContent = msg; el.classList.toggle("show", !!msg); }
+
+function renderChecks(data){
+  const checks = data.checks || [];
+  const fails = checks.filter(c => c.pass === false).length;
+  const unknowns = checks.filter(c => c.pass === null).length;
+  let word, cls;
+  if (data.ok === false)        { word = "操作未完成"; cls = "fail"; }
+  else if (fails > 0)           { word = "部分检查未通过"; cls = "fail"; }
+  else if (unknowns > 0)        { word = "有项目待确认"; cls = "unknown"; }
+  else                          { word = "字体已经生效"; cls = "ok"; }
+  $("statusWord").textContent = word;
+  $("statusWord").className = "word " + cls;
+  $("statusMsg").textContent = data.msg || (data.ok === false ? "请检查文件或设置" : "");
+  if (data.version) $("ver").textContent = "v" + data.version;
+  $("dot").className = "dot " + cls + (cls !== "ok" ? " pulse" : "");
+  $("checks").innerHTML = checks.map(c => {
+    const t = c.pass === null ? "unknown" : c.pass ? "pass" : "fail";
+    const ic = c.pass === null ? "?" : c.pass ? "✓" : "✕";
+    return `<div class="row"><div class="ic ${t}">${ic}</div>` +
+      `<div class="name">${esc(c.name)}</div><div class="hint">${esc(c.hint)}</div></div>`;
+  }).join("");
+  $("btnGms").textContent = "系统基础字体屏蔽：" + (data.gms === 1 ? "已开启" : "已关闭");
+}
+
+function renderFonts(){
+  if (!fonts.length){
+    $("fontList").innerHTML = '<div class="hint" style="margin:10px 0 0">没有找到新的字体文件</div>';
+    $("btnApply").disabled = true;
+    return;
+  }
+  $("fontList").innerHTML = fonts.map((f, i) => {
+    const size = (f.size / 1048576).toFixed(1) + " MB";
+    const kind = f.type === "mtz" ? "主题字体包" : "独立字体";
+    const preview = i === selected && faceUrl
+      ? `<div class="font-preview" style="font-family:ImportFont">天地玄黄 ABC 123</div>` : "";
+    return `<div class="font-item ${i === selected ? 'sel' : ''}" data-i="${i}">
+      <div class="font-name">${esc(f.name)}</div>
+      <div class="font-info">${kind} · ${size} · ${esc(f.info)}</div>${preview}</div>`;
+  }).join("");
+  $("fontList").querySelectorAll(".font-item").forEach(el => {
+    el.onclick = () => selectFont(Number(el.dataset.i));
+  });
+  $("btnApply").disabled = selected < 0;
+}
+
+async function selectFont(i){
+  selected = i; faceUrl = "";
+  const f = fonts[i];
+  const old = document.getElementById("ImportFontFace");
+  if (old) old.remove();
+  if (f.type === "ttf"){
+    try {
+      const p = await api("preview", f.id);
+      if (p.ok && p.data){
+        faceUrl = "data:font/ttf;base64," + p.data;
+        const s = document.createElement("style");
+        s.id = "ImportFontFace";
+        s.textContent = "@font-face{font-family:ImportFont;src:url('" + faceUrl + "')}";
+        document.head.appendChild(s);
+      } else if (!p.large){
+        showErr(p.msg || "无法预览该字体，仍可以尝试应用");
+      }
+    } catch(e){ showErr("无法预览该字体，仍可以尝试应用"); }
+  }
+  renderFonts();
+}
+
+async function run(cmd, arg, reload = true){
+  if (busy) return;
+  busy = true; setButtons(true); showErr("");
+  try {
+    const d = await api(cmd, arg);
+    if (d.ok === false) showErr(d.msg || "操作失败");
+    if (reload) renderChecks(await api("status"));
+    return d;
+  } catch (e) {
+    showErr("操作失败：" + e.message);
+  } finally {
+    busy = false; setButtons(false); renderFonts();
+  }
+}
+
+$("btnOpen").onclick = () => run("open_files", null, false);
+$("btnScan").onclick = async () => {
+  const d = await run("scan", null, false);
+  if (d && d.ok){ fonts = d.list || []; selected = -1; faceUrl = ""; renderFonts(); }
+};
+$("btnApply").onclick = () => {
+  if (selected < 0) return;
+  run("apply", fonts[selected].id);
+};
+$("btnTptq").onclick     = () => run("restore_tptq");
+$("btnDefault").onclick  = () => run("restore_default");
+$("btnGms").onclick      = () => run("set_gms", $("btnGms").textContent.includes("已开启") ? "0" : "1");
+$("btnRecheck").onclick  = () => run("recheck");
+$("btnFix").onclick      = () => run("fix_umount");
+$("btnReboot").onclick   = () => { if (confirm("确定要重启手机吗？")) run("reboot", null, false); };
+
+run("status");
+</script>
+</body>
+</html>
