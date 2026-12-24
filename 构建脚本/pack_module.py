@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""打包 09_新模块 -> dist/kaixiang_font_v1.0.0.zip（自研打包脚本）"""
+"""打包 模块 -> 产物/kaixiang_font_v0.0.1.zip（自研打包脚本）"""
 import os, zipfile, hashlib, sys, time
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MOD = os.path.join(BASE, 'module')
-BLD = os.path.join(BASE, 'build')
-DIST = os.path.join(BASE, 'dist')
-OUT = os.path.join(DIST, 'kaixiang_font_v1.0.0.zip')
+MOD = os.path.join(BASE, '模块')
+BLD = os.path.join(BASE, '_build')
+DIST = os.path.join(BASE, '产物')
+OUT = os.path.join(DIST, 'kaixiang_font_v0.0.1.zip')
 
 FONT_SC = os.path.join(BLD, 'final.ttf')
 FONT_LATIN = os.path.join(BLD, 'MiSansLatinVF.ttf')
